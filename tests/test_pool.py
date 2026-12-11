@@ -946,49 +946,34 @@ class TestLSPProcessPool:
     ):
         """Sessions with different options do not reuse initialized processes."""
 
-        options1: t.Mapping[str, t.Any]
-        options2: t.Mapping[str, t.Any]
-        if backend_name == "pyright":
-            from lsp_types.pyright.config_schema import Model as ConfigType
+        def target_python(version: str) -> dict[str, object]:
+            if backend_name == "pyright":
+                return {"pythonVersion": version}
+            if backend_name == "ty":
+                return {"environment": {"python_version": version}}
+            return {"python_version": version}
 
-            options1 = ConfigType(strict=["reportUndefinedVariable"])
-            options2 = ConfigType(strict=["reportGeneralTypeIssues"])
-            code1 = "undefined_var = 1"
-            code2 = "x: int = 'string'"  # Type error
-        else:  # pyrefly
-            from lsp_types.pyrefly.config_schema import Model as ConfigType
-
-            options1 = ConfigType(verbose=True, threads=1)
-            options2 = ConfigType(verbose=False, threads=2)
-            code1 = "test_var = 1"
-            code2 = "x: int = 42"
-
-        # First session with first options
-        session1 = await lsp_types.Session.create(
-            lsp_backend,
-            base_path=base_path,
-            initial_code=code1,
-            options=options1,
-            pool=session_pool,
-        )
-
-        await session1.shutdown()
-
-        # Second session with different options must use a separately initialized process
-        session2 = await lsp_types.Session.create(
-            lsp_backend,
-            base_path=base_path,
-            initial_code=code2,
-            options=options2,
-            pool=session_pool,
-        )
+        code = "import sys\nif sys.version_info >= (3, 13):\n    x: int = 'wrong'"
+        for version in ("3.12", "3.13"):
+            session = await lsp_types.Session.create(
+                lsp_backend,
+                base_path=base_path,
+                initial_code=code,
+                options=target_python(version),
+                pool=session_pool,
+            )
+            try:
+                diagnostics = await session.get_diagnostics()
+                has_assignment_error = any(
+                    diag.get("severity") == lsp_types.DiagnosticSeverity.Error
+                    and diag["range"]["start"]["line"] == 2
+                    for diag in diagnostics
+                )
+                assert has_assignment_error == (version == "3.13")
+            finally:
+                await session.shutdown()
 
         assert session_pool.current_size == 2
-
-        # Warm up the session with new code
-        await session2.update_code(code2)
-
-        await session2.shutdown()
 
     async def test_sessions_with_different_initialize_params_do_not_share_processes(
         self, session_pool, lsp_backend, base_path
