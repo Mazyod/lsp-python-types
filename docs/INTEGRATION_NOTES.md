@@ -28,17 +28,15 @@ creation; recreate their sessions to apply changes.
 
 ## Capabilities and results
 
-- **Semantic tokens:** basedpyright, Pyrefly, ty, and Zuban support them.
-  Microsoft Pyright does not. Use the [normalized token API](SEMANTIC_TOKENS.md)
-  for one editor legend across backends.
-- **Hover:** content and formatting differ by server. Display the returned
-  content directly; ty's variable hover shows the type without the variable name.
-- **Completion resolution:** Pyrefly returns the submitted item unchanged.
-  ty rejects resolution requests. Use their initial completion results.
-- **External file changes:** the client does not watch files. Recreate a session
-  when files changed outside `update_code()` are not reflected in results.
+| Editor task | How to handle the result |
+|---|---|
+| Show completion documentation | Read `documentation` on the initial item when present. Pyrefly supplies it there. For Pyright, basedpyright and Zuban, `resolve_completion(item)` can add a docstring after the user selects an item. ty rejects the resolve request. |
+| Display a hover | Render the returned content directly. ty can show the type of a variable without its name. |
+| Highlight symbols | Request `get_semantic_tokens(normalize=True)` for a common legend across Pyrefly, ty, basedpyright and Zuban. Use syntax highlighting with Microsoft Pyright. |
+| Pick up file changes | Send buffer edits with `update_code()`. If external edits are missing, start a session with a fresh server process (omit `pool`). |
 
-See the backend-specific guidance for [Pyrefly](../lsp_types/pyrefly/KNOWN_LIMITATIONS.md),
+For setup and server-specific limits, see the [semantic-token guide](SEMANTIC_TOKENS.md)
+and the notes for [Pyrefly](../lsp_types/pyrefly/KNOWN_LIMITATIONS.md),
 [ty](../lsp_types/ty/KNOWN_LIMITATIONS.md), and
 [Zuban](../lsp_types/zuban/KNOWN_LIMITATIONS.md).
 

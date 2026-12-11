@@ -60,3 +60,17 @@ passed its pinned WASM checks and production build, then deployed successfully
 to [GitHub Pages](https://mazyod.com/lsp-python-types/). The live site returned
 HTTP 200 with the configured asset base path. Playground code was unchanged;
 this documentation release did not rerun the separate interactive browser suite.
+
+## Backend selection feedback — 2026-12-11
+
+Lead with the work a reader wants to do and what they need to install. The
+former two-row chart gave completion resolution and semantic-token support
+equal weight in choosing an engine. That made Pyright variants and Zuban look
+like natural first choices, while hiding Pyrefly’s initial completion
+documentation and the cost of a Node.js runtime.
+
+Recommend Pyrefly for a new editor integration and cover ty as a stable option
+for interactive checking. Describe the Pyright variants in terms of existing
+rules and workflows. Describe Zuban through Mypy migration and concrete gaps.
+Keep protocol differences in the integration guide. Reassess these
+recommendations when installation, maturity or behavior changes upstream.
