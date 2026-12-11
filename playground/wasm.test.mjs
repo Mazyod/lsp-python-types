@@ -7,11 +7,11 @@ const valid = "value: int = 42\n";
 
 async function load(name) {
   const module = await import(`./wasm/${name}/${name}_wasm.js`);
-  await module.default({
-    module_or_path: await readFile(
-      new URL(`./wasm/${name}/${name}_wasm_bg.wasm`, import.meta.url),
-    ),
-  });
+  const bytes = await readFile(
+    new URL(`./wasm/${name}/${name}_wasm_bg.wasm`, import.meta.url),
+  );
+  // Pyrefly takes the WASI bytes directly. ty uses wasm-bindgen options.
+  await module.default(name === "pyrefly" ? bytes : { module_or_path: bytes });
   return module;
 }
 

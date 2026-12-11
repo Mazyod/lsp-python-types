@@ -12,10 +12,19 @@ page.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text());
 });
 try {
-  await page.goto("http://127.0.0.1:4173/lsp-python-types/");
-  for (const name of [
-    "basedpyright",
+  await page.goto(
+    process.env.PLAYGROUND_URL || "http://127.0.0.1:4173/lsp-python-types/",
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Pyrefly",
+  );
+  assert.equal(
+    await page.locator("#backend-selector .active").textContent(),
     "Pyrefly",
+  );
+  for (const name of [
+    "Pyrefly",
+    "basedpyright",
     "ty",
     "Pyrefly",
     "ty",
@@ -29,9 +38,7 @@ try {
     await page.locator(".view-lines").click({ position: { x: 90, y: 12 } });
     await page.keyboard.press("Control+KeyA");
     await page.keyboard.insertText('value: int = "wrong"\n');
-    await page.waitForFunction(
-      () => document.querySelectorAll(".squiggly-error").length === 1,
-    );
+    // Ask immediately after editing so the hover must flush a pending change.
     await page.keyboard.press("Control+Home");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Control+KeyK");
@@ -40,6 +47,9 @@ try {
     assert.match(
       await page.locator(".monaco-hover:visible").innerText(),
       name === "ty" ? /Literal/ : /int/,
+    );
+    await page.waitForFunction(
+      () => document.querySelectorAll(".squiggly-error").length === 1,
     );
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+KeyA");

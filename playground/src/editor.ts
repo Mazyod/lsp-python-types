@@ -22,7 +22,7 @@ total: str = sum(numbers)  # Type error: int assigned to str
 let editor: monaco.editor.IStandaloneCodeEditor;
 let currentAdapter: BackendAdapter | null = null;
 let currentVersion = 0;
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let hoverDisposable: monaco.IDisposable | null = null;
 
 export function createEditor(): monaco.editor.IStandaloneCodeEditor {
@@ -50,8 +50,8 @@ export function createEditor(): monaco.editor.IStandaloneCodeEditor {
   // Listen for content changes (debounced 500ms) — registered once
   editor.onDidChangeModelContent(() => {
     currentVersion++;
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => runDiagnostics(), 500);
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runDiagnostics, 500);
   });
 
   return editor;
@@ -59,7 +59,8 @@ export function createEditor(): monaco.editor.IStandaloneCodeEditor {
 
 export function setAdapter(adapter: BackendAdapter | null): void {
   currentVersion++;
-  if (debounceTimer) clearTimeout(debounceTimer);
+  clearTimeout(debounceTimer);
+  debounceTimer = undefined;
   // Clear old markers and hover provider
   if (currentAdapter) {
     monaco.editor.setModelMarkers(
@@ -79,6 +80,11 @@ export function setAdapter(adapter: BackendAdapter | null): void {
   // Register hover provider
   hoverDisposable = monaco.languages.registerHoverProvider("python", {
     provideHover: async (_model, position) => {
+      // Submit a pending edit before asking the backend about its contents.
+      if (debounceTimer !== undefined) {
+        clearTimeout(debounceTimer);
+        void runDiagnostics();
+      }
       const version = currentVersion;
       const info = await adapter.getHover(
         position.lineNumber,
@@ -97,6 +103,7 @@ export function setAdapter(adapter: BackendAdapter | null): void {
 }
 
 async function runDiagnostics(): Promise<void> {
+  debounceTimer = undefined;
   const adapter = currentAdapter;
   if (!adapter) return;
 

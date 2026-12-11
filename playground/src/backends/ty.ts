@@ -15,7 +15,7 @@ interface TyRange {
 interface TyDiagnostic {
   id(): string;
   message(): string;
-  severity(): number; // 0=Info, 1=Warning, 2=Error, 3=Fatal
+  severity(): number;
   toRange(workspace: TyWorkspace): TyRange | null;
   free?(): void;
 }
@@ -133,16 +133,14 @@ export class TyBackend implements BackendAdapter {
 }
 
 function mapTySeverity(severity: number): monaco.MarkerSeverity {
-  // ty Severity: 0=Info, 1=Warning, 2=Error, 3=Fatal
+  // ty Severity: 0=Info, 1=Warning, 2=Error, 3=Fatal, 4=Hint
   switch (severity) {
     case 0:
       return MarkerSeverity.Info;
     case 1:
       return MarkerSeverity.Warning;
-    case 2:
-      return MarkerSeverity.Error;
-    case 3:
-      return MarkerSeverity.Error;
+    case 4:
+      return MarkerSeverity.Hint;
     default:
       return MarkerSeverity.Error;
   }
