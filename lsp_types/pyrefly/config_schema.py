@@ -1,7 +1,6 @@
 # Pyrefly configuration schema
 # Based on official Pyrefly documentation: https://pyrefly.org/en/docs/configuration/
-# CLI reference: https://github.com/facebook/pyrefly
-# Source: https://github.com/meta/pyrefly/tree/1.4.0/crates/pyrefly_config/src
+# Source: https://github.com/pyrefly-org/pyrefly/tree/1.5.3/crates/pyrefly_config/src
 #
 # Note: Field names use snake_case (Python convention) but are automatically
 # converted to kebab-case when written to pyrefly.toml (official format).
@@ -20,7 +19,7 @@ UntypedDefBehavior = Literal[
     "skip-and-infer-return-any",
 ]
 
-ErrorSeverity = Literal["error", "warn", "info", "ignore"]
+ErrorSeverity = Literal["error", "warn", "info", "hint", "ignore"]
 # Boolean values remain accepted by Pyrefly for compatibility.
 ErrorConfig = dict[str, bool | ErrorSeverity]
 
@@ -134,6 +133,9 @@ class Model(TypedDict):
     infer_return_types: NotRequired[Literal["never", "annotated", "checked"]]
     """Infer returns for no functions, annotated functions, or all checked functions."""
 
+    infer_param_types_from_docstring: NotRequired[bool]
+    """Infer unannotated parameter types from Sphinx docstrings (Pyrefly 1.5+, opt-in)."""
+
     treat_all_caps_as_final: NotRequired[bool]
     """Reject reassignment of ALL_CAPS names (opt-in)."""
 
@@ -174,6 +176,12 @@ class Model(TypedDict):
 
     errors: NotRequired[ErrorConfig]
     """Error code to severity (or legacy enabled/disabled boolean)."""
+
+    min_severity: NotRequired[ErrorSeverity]
+    """Minimum CLI severity to report and to treat as a failure."""
+
+    only: NotRequired[list[str]]
+    """Limit CLI diagnostics to these error codes (Pyrefly 1.5+)."""
 
     baseline: NotRequired[str]
     """Path to a baseline file of existing diagnostics."""

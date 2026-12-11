@@ -1,8 +1,6 @@
 # Pyrefly integration reference
 
-Verified with **Pyrefly 1.3.0 on 2026-09-11**. The backend's typed configuration
-is maintained in `lsp_types/pyrefly/config_schema.py`; this document is a short
-reference, not a generated or exhaustive upstream schema.
+The typed configuration lives in `lsp_types/pyrefly/config_schema.py`.
 
 ## Configuration
 
@@ -28,9 +26,8 @@ options: Model = {
 # session = await Session.create(PyreflyBackend(), options=options)
 ```
 
-Errors accept severity strings (`error`, `warn`, `info`, `ignore`) and legacy
-booleans. `untyped_def_behavior` remains accepted but is deprecated upstream;
-use `check_unannotated_defs` and `infer_return_types` for new configurations.
+Errors accept `error`, `warn`, `info`, `ignore` and legacy booleans. Pyrefly 1.5+
+also accepts `hint`. Pyrefly has deprecated `untyped_def_behavior`. Use `check_unannotated_defs` and `infer_return_types` for new configurations.
 Plain dictionaries passed to `Session.create(options=...)` can carry options
 not yet represented in `Model`.
 
@@ -40,12 +37,12 @@ comparisons reproducible. `Session.create()` writes a configuration file,
 including an empty file when given no options, so its behavior need not match
 an unconfigured CLI invocation. See the
 [configuration reference](https://pyrefly.org/en/docs/configuration/) and
-[1.3.0 configuration implementation](https://github.com/facebook/pyrefly/blob/1.3.0/crates/pyrefly_config/src/base.rs).
+[configuration implementation](https://github.com/pyrefly-org/pyrefly/blob/1.5.3/crates/pyrefly_config/src/base.rs).
 
 ## LSP and CLI
 
 The library starts `pyrefly lsp` and communicates over JSON-RPC stdio.
-The backend forwards `verbose`, `threads`, and `indexing_mode` as launch flags.
+The backend passes `verbose`, `threads`, `color` and `indexing_mode` as launch flags.
 Indexing modes are `none`, `lazy-non-blocking-background` (default), and
 `lazy-blocking` (useful for deterministic testing). Disabling indexing limits
 features such as references. Pyrefly supports virtual documents opened with
@@ -66,4 +63,4 @@ pyrefly lsp --help
 
 See [IDE features](https://pyrefly.org/en/docs/IDE-features/),
 [integration limitations](../../lsp_types/pyrefly/KNOWN_LIMITATIONS.md), and
-[the 1.3.0 release](https://github.com/facebook/pyrefly/releases/tag/1.3.0).
+[Pyrefly releases](https://github.com/pyrefly-org/pyrefly/releases).

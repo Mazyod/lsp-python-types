@@ -46,9 +46,10 @@ Here, `root` is an absolute `pathlib.Path` to an existing workspace directory.
 
 ## External files are not watched
 
-The client does not install file watchers. ty reports this with a warning;
-files changed by external tools can remain stale until the session is recreated.
-Document edits sent through `update_code()` work normally.
+Send edits to the open document through `update_code()`. The client does not
+watch imported files for external changes. If another tool rewrites an
+imported module, start a fresh server process to pick up the change. A new
+session created with the same pool can reuse a process with stale results.
 
 ## Completion resolution is unsupported
 

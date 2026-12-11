@@ -24,8 +24,12 @@ class PyreflyBackend(LSPBackend):
         with arbitrary fields). Field names are converted from snake_case to
         kebab-case to match Pyrefly's official TOML format.
         """
-        # Convert snake_case keys to kebab-case for TOML file
-        kebab_options = {key.replace("_", "-"): value for key, value in options.items()}
+        # Pyrefly accepts launch switches only on the command line.
+        kebab_options = {
+            key.replace("_", "-"): value
+            for key, value in options.items()
+            if key not in {"verbose", "threads", "color", "indexing_mode"}
+        }
 
         config_path = base_path / "pyrefly.toml"
         toml_content = tomlkit.dumps(kebab_options)
@@ -43,6 +47,8 @@ class PyreflyBackend(LSPBackend):
             cmd_args.append("--verbose")
         if "threads" in options and options["threads"] is not None:
             cmd_args.extend(["--threads", str(options["threads"])])
+        if "color" in options:
+            cmd_args.extend(["--color", options["color"]])
         if "indexing_mode" in options:
             cmd_args.extend(["--indexing-mode", options["indexing_mode"]])
 
@@ -82,7 +88,7 @@ class PyreflyBackend(LSPBackend):
         return {"settings": options}
 
     def get_semantic_tokens_legend(self) -> types.SemanticTokensLegend | None:
-        """Pyrefly doesn't advertise legend via LSP, return hardcoded legend."""
+        """Fallback for Pyrefly 1.4.x clients requesting the full token stream."""
         return PYREFLY_LEGEND
 
     def requires_file_on_disk(self) -> bool:

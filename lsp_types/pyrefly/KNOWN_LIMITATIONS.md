@@ -5,11 +5,11 @@
 `resolve_completion()` returns the submitted item unchanged. Use the type
 details and documentation included in the initial completion response.
 
-## Semantic-token legend uses a built-in fallback
+## Semantic highlighting
 
-`PyreflyBackend` requires Pyrefly 1.4.0 or newer and supplies `PYREFLY_LEGEND`
-for its full token stream. Pyrefly advertises a legend only when the client
-sets `augmentsSyntaxTokens=True`; that mode omits syntax tokens such as strings.
+Pyrefly 1.5+ advertises its legend for the full token stream. With Pyrefly
+1.4.x, `Session` supplies the matching fallback. Leave
+`augmentsSyntaxTokens` unset to include syntax tokens such as strings.
 
 Normalization preserves Pyrefly's string modifiers: `byteString`,
 `formatString`, `rawString`, `stringPrefix`, `templateString`, `escapeSequence`,
@@ -18,10 +18,10 @@ Normalization preserves Pyrefly's string modifiers: `byteString`,
 
 ## Configuration keys
 
-Top-level snake_case Python keys become kebab-case TOML keys. Nested keys keep
-their spelling: use upstream error-code names such as `bad-assignment`.
-The typed schema covers common options; `Session.create(options=...)` also
-accepts a plain dictionary with other upstream settings.
+Pass `verbose`, `threads`, `color` and `indexing_mode` in `options` to
+configure the server command. Other top-level snake_case keys become kebab-case
+in `pyrefly.toml`. Nested keys keep their spelling, including error codes such
+as `bad-assignment`. A plain dictionary can carry additional upstream settings.
 
 ## API scope
 

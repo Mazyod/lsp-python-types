@@ -18,6 +18,16 @@ PythonPlatform = Literal["win32", "darwin", "android", "ios", "linux", "all"]
 OutputFormat = Literal["full", "concise", "github", "gitlab", "junit", "sarif"]
 
 
+class ProjectManagerConfig(TypedDict, total=False):
+    """Preview uv integration. Both defaults are "none". ty 1.4+ requires uv 0.13.2+ when enabled."""
+
+    project: NotRequired[Literal["none", "uv"]]
+    """Use uv to discover a synchronized project environment (ty 0.0.110+)."""
+
+    script: NotRequired[Literal["none", "uv"]]
+    """Use uv to install a PEP 723 script's dependencies (ty 0.0.106+)."""
+
+
 class EnvironmentConfig(TypedDict, total=False):
     """
     Python environment configuration.
@@ -154,6 +164,9 @@ class Model(TypedDict, total=False):
     # ========================================================================
     # SECTION CONFIGURATIONS
     # ========================================================================
+
+    project_manager: NotRequired[ProjectManagerConfig]
+    """Select a project manager for workspace discovery and standalone scripts."""
 
     analysis: NotRequired[AnalysisConfig]
     """Analysis behavior settings."""
