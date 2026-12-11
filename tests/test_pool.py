@@ -1093,57 +1093,41 @@ class TestLSPProcessPool:
         assert session_pool.available_count > 0
 
     async def test_session_warmup_on_recycle(
-        self, session_pool, lsp_backend, backend_name, base_path
+        self, session_pool, lsp_backend, base_path
     ):
-        """Test that recycled sessions are properly warmed up with new code"""
-        # ty hover doesn't include variable names (shows only type)
-        if backend_name == "ty":
-            pytest.xfail("ty hover doesn't include variable names in output")
-
-        # Create session with initial code
-        session1 = await lsp_types.Session.create(
+        """A reused server must analyze the newly opened document."""
+        position = lsp_types.Position(line=1, character=0)
+        first = await lsp_types.Session.create(
             lsp_backend,
             base_path=base_path,
-            initial_code="old_var = 'old_value'",
+            initial_code="class Original: pass\nitem = Original()",
             pool=session_pool,
         )
+        try:
+            process = first._process
+            hover = await first.get_hover_info(position)
+            assert hover is not None
+            assert "Original" in str(hover["contents"])
+        finally:
+            await first.shutdown()
 
-        # Verify old code is present
-        hover_info = await session1.get_hover_info(
-            lsp_types.Position(line=0, character=0)
-        )
-        assert hover_info is not None
-        assert "old_var" in str(hover_info)
-
-        await session1.shutdown()
-
-        # Create new session with different code
-        new_code = "new_var = 'new_value'"
-        session2 = await lsp_types.Session.create(
+        second = await lsp_types.Session.create(
             lsp_backend,
             base_path=base_path,
-            initial_code=new_code,
+            initial_code="class Updated: pass\nitem = Updated()",
             pool=session_pool,
         )
+        try:
+            assert second._process is process
+            hover = await second.get_hover_info(position)
+            assert hover is not None
+            assert "Updated" in str(hover["contents"])
 
-        # Verify new code is present and old code is gone
-        hover_info = await session2.get_hover_info(
-            lsp_types.Position(line=0, character=0)
-        )
-        assert hover_info is not None
-        assert "new_var" in str(hover_info)
-
-        # Old variable should not be accessible
-        diagnostics = await session2.get_diagnostics()
-        # Update code to reference old variable - should cause error
-        await session2.update_code("print(old_var)")
-        diagnostics = await session2.get_diagnostics()
-
-        # Should have error about undefined variable
-        assert len(diagnostics) > 0
-        assert any("old_var" in diag.get("message", "") for diag in diagnostics)
-
-        await session2.shutdown()
+            await second.update_code("item = Original()")
+            diagnostics = await second.get_diagnostics()
+            assert any("Original" in diag["message"] for diag in diagnostics)
+        finally:
+            await second.shutdown()
 
     async def test_session_pool_cleanup(self, session_pool, lsp_backend, base_path):
         """Test proper cleanup of session pool resources"""
