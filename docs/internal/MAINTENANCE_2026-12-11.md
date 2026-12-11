@@ -165,3 +165,54 @@ A browser test holds diagnostics open and verifies the returned hover describes
 the latest edit. Removing the fix reproduces the stale read in that test.
 A separate ty baseline fixture displayed the matched diagnostic as a Monaco
 hint and retained an error for the independent failing assignment.
+
+## Publication
+
+[PR #72](https://github.com/Mazyod/lsp-python-types/pull/72) merged as
+`83224b0` after the six Python 3.12–3.14 × Microsoft Pyright/basedpyright
+jobs and lint/type checking passed. The same checks passed on the merge.
+[PR tests](https://github.com/Mazyod/lsp-python-types/actions/runs/48825668487),
+[PR lint](https://github.com/Mazyod/lsp-python-types/actions/runs/48825668574),
+[main tests](https://github.com/Mazyod/lsp-python-types/actions/runs/48825943546),
+[main lint](https://github.com/Mazyod/lsp-python-types/actions/runs/48825943435).
+
+The new typed backend options warranted a minor version bump. The existing
+[publication workflow](https://github.com/Mazyod/lsp-python-types/actions/runs/48826175365)
+tagged `c70e199` as v0.27.0. The release notes cover the ty 1.0 milestone,
+Pyrefly setup and backend selection. The published README matches the
+repository copy. [PyPI](https://pypi.org/project/lsp-types/0.27.0/),
+[GitHub release](https://github.com/Mazyod/lsp-python-types/releases/tag/v0.27.0).
+
+Downloaded the PyPI wheel and source distribution and compared their SHA-256
+values to both registries. The GitHub release includes both attestations.
+
+| File | SHA-256 |
+|---|---|
+| Wheel | `81ff372dc79410ea8b7d4934df7b47f8e90c1c704bf50b3571964ebfac825774` |
+| Source | `71a658b6bf2f027d016bab4f250cce28ef616d96af54b98cd31d2da3bffd4f14` |
+
+Installed `lsp-types[pyrefly,ty,zuban]==0.27.0` from PyPI in a fresh
+environment. All five distributions reported the assignment error, supplied
+hover, and cleared diagnostics after an edit. Every distribution that supplies
+a token legend returned normalized tokens. GitHub marked Dependabot alert #39
+fixed after merge and reported zero open alerts.
+
+## Deployment
+
+The [Pages workflow](https://github.com/Mazyod/lsp-python-types/actions/runs/48825943613)
+deployed the merge commit. Downloaded its artifact (ID 16545855630, ZIP SHA-256
+`c0885c1a67076cc92a25563ae2a7a9d9838ea40473fe8f237db492d9ac8219c6`).
+All 101 regular files matched the deployed bytes over HTTPS, including Monaco’s
+workers and language bundles. The entry bundle uses the configured base path
+and basedpyright 1.40.2 worker.
+
+| Engine | Deployed WASM bytes | SHA-256 |
+|---|---:|---|
+| Pyrefly 1.5.3 | 15,649,475 | `860d4d77830a06b72bb165ec114575c2f3f4674581d6f429628e89308ddab038` |
+| ty 1.4.0 | 22,756,381 | `6e6b131f96d44ae6733a28140408e0737ddf3569819660fd131c5d2afc0ab9c5` |
+
+Ran `browser.test.mjs` against [live HTTPS](https://mazyod.com/lsp-python-types/).
+Pyrefly was selected on load. Diagnostics, immediate hover, edit clearing and
+rapid switches passed across Pyrefly, ty and basedpyright with no page or console
+errors. The release tag also passed all 252 native tests, type checking and
+Ruff lint/formatting before this close-out.
