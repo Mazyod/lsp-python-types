@@ -58,15 +58,12 @@ async function switchBackend(name: BackendName): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
+function main(): void {
   createEditor();
 
   initUI({
     onBackendSelect: (name) => switchBackend(name),
   });
-
-  // Load default backend
-  await switchBackend("basedpyright");
 }
 
 main();

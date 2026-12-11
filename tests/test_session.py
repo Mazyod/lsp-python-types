@@ -463,7 +463,7 @@ result = greet("world")
     assert "tokenTypes" in canonical_legend
     assert "tokenModifiers" in canonical_legend
 
-    # Check that backend_legend is captured (Pyrefly uses hardcoded, others use server)
+    # Check that backend_legend is available for normalization.
     backend_legend = session.backend_legend
     if microsoft_pyright:
         try:
@@ -1096,9 +1096,8 @@ async def test_pyrefly_arbitrary_config_fields(tmp_path):
 
     parsed = tomllib.loads(config_path.read_text())
 
-    # Verify known fields
-    assert parsed["verbose"] is True
-    assert parsed["threads"] == 4
+    assert "verbose" not in parsed
+    assert "threads" not in parsed
 
     # Verify arbitrary fields were serialized (now in kebab-case)
     assert parsed["custom-field"] == "test_value"
@@ -1162,6 +1161,20 @@ async def test_pyrefly_comprehensive_config_options(tmp_path):
     import tomllib
 
     parsed = tomllib.loads(config_path.read_text())
+
+    # Launch switches belong on the command line. Pyrefly warns about them in TOML.
+    assert {"verbose", "threads", "color", "indexing-mode"}.isdisjoint(parsed)
+    assert backend.create_process_launch_info(tmp_path, options).cmd == [
+        "pyrefly",
+        "lsp",
+        "--verbose",
+        "--threads",
+        "4",
+        "--color",
+        "always",
+        "--indexing-mode",
+        "lazy-blocking",
+    ]
 
     # Verify user-requested fields (now in kebab-case)
     assert parsed["search-path"] == ["./src", "./lib"]

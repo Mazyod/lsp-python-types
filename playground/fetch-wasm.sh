@@ -6,8 +6,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WASM_DIR="${SCRIPT_DIR}/wasm"
-PYREFLY_VERSION="1.4.1"
-TY_VERSION="0.0.104"
+PYREFLY_VERSION="1.5.3"
+TY_VERSION="1.4.0"
 WASM_PACK_VERSION="0.15.1"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -24,7 +24,7 @@ fetch_pyrefly() {
   curl --fail --location --retry 3 \
     "https://github.com/pyrefly-org/pyrefly/releases/download/${PYREFLY_VERSION}/pyrefly-wasm.tar.gz" \
     -o "$TMP_DIR/pyrefly-wasm.tar.gz"
-  (cd "$TMP_DIR" && echo "faff4fdd9b848cf86bf7ee42ad184adbd9d05d16fc389a5bdbf3782f28b9f21f  pyrefly-wasm.tar.gz" | shasum -a 256 --check)
+  (cd "$TMP_DIR" && echo "7c39a3343c6923f5b478dabc61e6ff64d5c4aed95a9e490eed291dd40b7193f7  pyrefly-wasm.tar.gz" | shasum -a 256 --check)
   mkdir -p "$dir"
   tar -xzf "$TMP_DIR/pyrefly-wasm.tar.gz" -C "$dir"
   echo "$PYREFLY_VERSION" > "$dir/.version"
@@ -43,7 +43,7 @@ fetch_ty() {
   curl --fail --location --retry 3 \
     "https://github.com/astral-sh/ty/releases/download/${TY_VERSION}/source.tar.gz" \
     -o "$TMP_DIR/ty-source.tar.gz"
-  (cd "$TMP_DIR" && echo "30ff090ec521594924e571221d762e30fb91ce3feed08784b31851ec31926c47  ty-source.tar.gz" | shasum -a 256 --check)
+  (cd "$TMP_DIR" && echo "ec6072d6676c45b2d7fec36f029702cc55528756598bf01435a1feb14db47654  ty-source.tar.gz" | shasum -a 256 --check)
   tar -xzf "$TMP_DIR/ty-source.tar.gz" -C "$TMP_DIR"
   # The source archive contains the exact Ruff workspace used for this ty release.
   (cd "$TMP_DIR/ruff" && npm exec --yes --package="wasm-pack@${WASM_PACK_VERSION}" -- \

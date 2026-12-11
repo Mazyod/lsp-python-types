@@ -8,26 +8,34 @@
 Typed Python interfaces for the Language Server Protocol, with async sessions
 and process pooling for Python language servers. Built on
 [Sublime LSP’s generated types](https://github.com/sublimelsp/lsp-python-types).
-Python 3.12+; one runtime dependency, `tomlkit`.
+Requires Python 3.12+ and `tomlkit`. For protocol types alone, install `lsp-types`.
 
 ## 🧙 Meet your party
 
 <img src="https://raw.githubusercontent.com/Mazyod/lsp-python-types/main/assets/images/lsp-party.png" width="800" alt="Pixel-art party: Pyright the blue sentinel, Pyrefly the coral artificer, ty the green scout, and Zuban the purple diplomat." />
 
-- 🛡️ **[Pyright — the sentinel](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#pyright--the-sentinel).**
-  Broad typing support and configurable execution environments.
-  Choose **basedpyright** for extra diagnostics, baselines and semantic highlighting.
-- 🔧 **[Pyrefly — the artificer](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/pyrefly.md).**
-  Framework-aware analysis with opt-in regex and `mock.patch` checks.
-- 🏹 **[ty — the scout](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#ty--the-scout).**
-  Incremental analysis, explanatory diagnostics and precise type narrowing.
-- 🤝 **[Zuban — the diplomat](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#zuban--the-diplomat).**
-  Mypy-compatible configuration and editor inference for untyped code.
+**Start with Pyrefly for a new editor integration.** Its Python extra installs
+the native server, and completion items can carry type details and docstrings.
+**ty 1.0 is stable** and a strong choice for interactive checking. It reuses
+analysis between edits and understands framework code such as Pydantic field
+aliases.
+[Astral’s ty 1.0 announcement](https://astral.sh/blog/ty-1.0).
+
+| What you need | Backend | Setup |
+|---|---|---|
+| Offer completions for framework code and highlight symbols as users type | 🔧 [Pyrefly — the artificer](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/pyrefly.md) | `pip install "lsp-types[pyrefly]"` |
+| Refresh diagnostics as you type and show why a value has the wrong type | 🏹 [ty — the scout](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#ty--the-scout) | `pip install "lsp-types[ty]"` |
+| Match Pyright rules or target different Python versions across directories | 🛡️ [Pyright — the sentinel](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#pyright--the-sentinel) | `pip install lsp-types` and `npm install -g pyright` (Node.js) |
+| Keep an existing basedpyright baseline and its stricter rules | ⚔️ [basedpyright — the guardian](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#basedpyright--the-guardian) | `pip install lsp-types` and `npm install -g basedpyright` (Node.js) |
+| Try Mypy settings in an editor. Test code that relies on plugins or constrained generics before switching. | 🤝 [Zuban — the diplomat](https://github.com/Mazyod/lsp-python-types/blob/main/docs/research/landscape.md#zuban--the-diplomat) | `pip install "lsp-types[zuban]"` |
+
+Every backend handles diagnostics, hover, completion, signature help and rename
+through the same `Session` methods.
 
 ## 🚀 Start a session
 
 ```sh
-pip install "lsp-types[pyrefly]"  # Or [ty] / [zuban]
+pip install "lsp-types[pyrefly]"
 ```
 
 ```python
@@ -46,7 +54,8 @@ async def main():
             initial_code='answer: int = "oops"',
         )
         try:
-            print(await session.get_diagnostics())
+            for diagnostic in await session.get_diagnostics():
+                print(diagnostic["message"])
             await session.update_code("answer: int = 42")
             print(await session.get_diagnostics())  # []
         finally:
@@ -55,22 +64,9 @@ async def main():
 asyncio.run(main())
 ```
 
-Swap in `TyBackend`, `ZubanBackend`, or `PyrightBackend`. For Pyright, install
-Node.js and `npm install -g pyright` (or `basedpyright`) separately.
-Sessions write backend configuration into `base_path`; use a dedicated workspace
-as above. For types alone, `import lsp_types`; no server is needed.
-
-## ✨ Features
-
-All four backends support diagnostics, hover, completion, signature help and rename.
-
-| Feature | Pyright | basedpyright | Pyrefly | ty | Zuban |
-|---|---|---|---|---|---|
-| Semantic highlighting | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Completion documentation via resolve | ✅ | ✅ | ❌ | ❌ | ✅ |
-
-Pyrefly returns completion items unchanged on resolve; ty does not support the
-request. ty hover returns the type without the symbol name.
+To try ty, install `lsp-types[ty]`, import `TyBackend` from `lsp_types.ty` and
+pass `TyBackend()` to `Session.create()`. Use a dedicated workspace for either
+server because sessions write configuration into `base_path`.
 
 📖 [API & lifecycle](https://github.com/Mazyod/lsp-python-types/blob/main/docs/USAGE.md) ·
 🎨 [Semantic tokens](https://github.com/Mazyod/lsp-python-types/blob/main/docs/SEMANTIC_TOKENS.md) ·

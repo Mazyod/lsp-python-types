@@ -64,7 +64,8 @@ The canonical legend follows LSP standard ordering, with backend-specific tokens
 - 10-12: Backend-specific from basedpyright (builtin, classMember, parameter)
 - 13: Backend-specific from Pyrefly (selfParameter)
 - 14-18: Pyrefly string modifiers (byteString, formatString, rawString, stringPrefix, templateString)
-- 19-21: Pyrefly string-content modifiers (escapeSequence, formatPlaceholder, formatSpecifier)
+- 19: escapeSequence (Pyrefly and ty 1.1+)
+- 20-21: Pyrefly formatPlaceholder and formatSpecifier
 
 ## Token Encoding Format
 
@@ -94,9 +95,8 @@ For example, if `tokenModifiers = 5` (binary `101`), modifiers at index 0 and 2 
 `session.backend_legend` contains the server's legend or the backend's fallback.
 For low-level clients, read
 `InitializeResult.capabilities.semanticTokensProvider.legend` when present.
-Pyrefly omits this capability for its full token stream; use `PYREFLY_LEGEND`
-from `lsp_types.semantic_tokens` for Pyrefly 1.4+ raw tokens. Older Pyrefly
-releases use a different modifier order and are no longer supported.
+Pyrefly 1.5+ advertises its legend for the full token stream. For Pyrefly
+1.4.x, `Session` supplies `PYREFLY_LEGEND` from `lsp_types.semantic_tokens`.
 
 ## Token Legends by Backend
 
@@ -144,10 +144,9 @@ to LSP sessions; browser WASM APIs have their own feature sets.
 
 ### Pyrefly
 
-Legend source: [semantic_tokens.rs](https://github.com/meta/pyrefly/blob/1.4.0/pyrefly/lib/state/semantic_tokens.rs)
-
-The full token stream uses this fallback. Setting `augmentsSyntaxTokens=True`
-advertises the legend but omits syntax tokens such as strings.
+The default stream includes strings and operators. Set `augmentsSyntaxTokens=True`
+if your editor already supplies syntax highlighting and needs only semantic
+overlays. [Pyrefly legend](https://github.com/pyrefly-org/pyrefly/blob/1.5.3/pyrefly/lib/state/semantic_tokens.rs)
 
 #### Token Types
 
@@ -235,6 +234,7 @@ advertises the legend but omits syntax tokens such as strings.
 | 1 | `readonly` |
 | 2 | `async` |
 | 3 | `documentation` |
+| 4 | `escapeSequence` (ty 1.1+) |
 
 ---
 

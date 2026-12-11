@@ -60,7 +60,7 @@ CANONICAL_TOKEN_MODIFIERS: list[str] = [
     "rawString",  # bit 16
     "stringPrefix",  # bit 17
     "templateString",  # bit 18
-    "escapeSequence",  # bit 19 (pyrefly 1.4+)
+    "escapeSequence",  # bit 19 (pyrefly 1.4+, ty 1.1+)
     "formatPlaceholder",  # bit 20
     "formatSpecifier",  # bit 21
 ]
@@ -79,8 +79,8 @@ _CANONICAL_MODIFIER_INDEX: dict[str, int] = {
     name: idx for idx, name in enumerate(CANONICAL_TOKEN_MODIFIERS)
 }
 
-# Pyrefly 1.4+ legend for the full token stream (augmentsSyntaxTokens=false).
-# Source: https://github.com/meta/pyrefly/blob/1.4.0/pyrefly/lib/state/semantic_tokens.rs
+# Fallback for Pyrefly 1.4.x full streams. Pyrefly 1.5+ advertises its legend.
+# Source: https://github.com/pyrefly-org/pyrefly/blob/1.4.0/pyrefly/lib/state/semantic_tokens.rs
 PYREFLY_LEGEND: types.SemanticTokensLegend = {
     "tokenTypes": [
         "namespace",  # 0

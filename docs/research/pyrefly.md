@@ -1,9 +1,10 @@
 # Pyrefly — the artificer 🔧
 
-Pyrefly brings specialized checks and framework knowledge to Python analysis.
-It understands same-file Django reverse relations, SQLAlchemy updates and
-PyTorch registered attributes, alongside configurable validation for literal regexes and
-`mock.patch` targets. [Feature release](https://github.com/facebook/pyrefly/releases/tag/1.3.0).
+Install `lsp-types[pyrefly]` to run Pyrefly in the same environment as your
+application. It can complete FastAPI endpoint paths in test clients, follow
+Django reverse relations declared in the same file, and check SQLAlchemy
+updates. [FastAPI completions](https://github.com/pyrefly-org/pyrefly/releases/tag/1.5.0),
+[framework support](https://github.com/pyrefly-org/pyrefly/releases/tag/1.3.0).
 
 ## Enable specialized checks
 
@@ -34,14 +35,15 @@ to `Session.create()`. Pyrefly accepts `pyrefly.toml` and `[tool.pyrefly]` in
 
 ## Editor tools
 
-Pyrefly provides diagnostics, hover, completion, signature help, rename and
-semantic tokens through [`Session`](../USAGE.md). Initial completion items
-include type details and documentation; `resolve_completion()` returns the
-item unchanged.
-
-The library supplies Pyrefly's semantic-token legend automatically, including
-its string modifiers. Use `get_semantic_tokens(normalize=True)` for the shared
+Use `Session.get_completion()` to build a completion menu. Read type details
+and docstrings directly from the returned items. For highlighting, call
+`get_semantic_tokens(normalize=True)` to use the shared
 [editor legend](../SEMANTIC_TOKENS.md).
+
+With Pyrefly 1.5+, an editor can show unused imports, parameters and variables
+as hints. Set an entry such as `"unused-import": "error"` in `options["errors"]`
+to surface it as a type-checking error too.
+[Diagnostic severities](https://github.com/pyrefly-org/pyrefly/releases/tag/1.5.0).
 
 Use the [typed LSP API](../USAGE.md#low-level-stdio) for workspace symbol search,
 call hierarchy and references. Pyrefly’s editor integration also provides
@@ -52,7 +54,7 @@ Change Signature.
 
 Tensor-shape analysis for JAX, NumPy and PyTorch, and DataFrame schema checking
 are experimental. Their APIs can change. The former `@shaped_array` API has
-been removed. [Release details](https://github.com/facebook/pyrefly/releases/tag/1.3.0).
+been removed. [Release details](https://github.com/pyrefly-org/pyrefly/releases/tag/1.3.0).
 
 This backend runs `pyrefly lsp`. Pyrefly's CLI commands (`infer`, `coverage`,
 `suppress`, `stubgen`, `init`) and TSP server are separate tools.

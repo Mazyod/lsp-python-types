@@ -1,12 +1,11 @@
-export type BackendName = "basedpyright" | "Pyrefly" | "ty";
-
-const ALL_BACKENDS: BackendName[] = ["basedpyright", "Pyrefly", "ty"];
+const ALL_BACKENDS = ["Pyrefly", "ty", "basedpyright"] as const;
+export type BackendName = (typeof ALL_BACKENDS)[number];
 
 export interface UICallbacks {
   onBackendSelect: (name: BackendName) => void;
 }
 
-let currentBackend: BackendName = "basedpyright";
+let currentBackend: BackendName = ALL_BACKENDS[0];
 
 export function initUI(callbacks: UICallbacks): void {
   const selector = document.getElementById("backend-selector")!;
@@ -23,6 +22,8 @@ export function initUI(callbacks: UICallbacks): void {
     });
     selector.appendChild(btn);
   }
+
+  callbacks.onBackendSelect(currentBackend);
 }
 
 export function selectBackend(name: BackendName): void {

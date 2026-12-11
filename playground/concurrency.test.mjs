@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage();
   await page.goto("http://127.0.0.1:5173/lsp-python-types/");
   await page.waitForFunction(
-    () => document.querySelector("#status").textContent === "basedpyright",
+    () => document.querySelector("#status").textContent === "Pyrefly",
   );
   const snapshots = await page.evaluate(async () => {
     const mainSource = await (await fetch("/lsp-python-types/src/main.ts")).text();
@@ -59,15 +59,44 @@ try {
     setAdapter(null);
     pending.shift()(diagnostic("after disposal"));
     await nextTurn();
-    return { duringDebounce, afterSwitch, afterDetach: markers() };
+    const afterDetach = markers();
+
+    // Ask for hover while the latest edit is debounced and diagnostics are pending.
+    const diagnostics = Promise.withResolvers();
+    const hover = Promise.withResolvers();
+    let submittedText;
+    setAdapter({
+      name: "hover",
+      updateCode(text) {
+        submittedText = text;
+        return diagnostics.promise;
+      },
+      async getHover() {
+        hover.resolve(submittedText);
+        return null;
+      },
+      dispose() {},
+    });
+    model.setValue("updated_name = 1");
+    const editor = monaco.editor.getEditors()[0];
+    editor.setPosition({ lineNumber: 1, column: 2 });
+    editor.trigger("test", "editor.action.showHover", {});
+    const hoverText = await Promise.race([
+      hover.promise,
+      new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+    ]);
+    diagnostics.resolve([]);
+    setAdapter(null);
+    return { duringDebounce, afterSwitch, afterDetach, hoverText };
   });
   assert.deepEqual(snapshots, {
     duringDebounce: [],
     afterSwitch: [{ owner: "new", message: "new result" }],
     afterDetach: [],
+    hoverText: "updated_name = 1",
   });
   console.log(
-    "Editor ignores results during debounce, after switching, and after detaching: PASS",
+    "Late diagnostics are ignored and hover gets the latest edit while diagnostics are pending: PASS",
   );
 
   const diagnostics = await page.evaluate(async () => {

@@ -5,7 +5,8 @@ direct access to typed LSP requests and notifications.
 
 ## Low-level stdio
 
-This example requires `pyright-langserver` on your `PATH`.
+Jump from a use of `answer` to its definition in an unsaved buffer. Install
+`lsp-types[pyrefly]` and run this in the same Python environment.
 
 ```python
 import asyncio
@@ -16,7 +17,8 @@ from lsp_types.process import LSPProcess, ProcessLaunchInfo
 
 async def main():
     root = Path.cwd()
-    process_info = ProcessLaunchInfo(cmd=["pyright-langserver", "--stdio"])
+    uri = (root / "example.py").as_uri()
+    process_info = ProcessLaunchInfo(cmd=["pyrefly", "lsp"])
 
     async with LSPProcess(process_info) as process:
         await process.send.initialize({
@@ -26,17 +28,19 @@ async def main():
         })
         await process.notify.initialized({})
 
-        # Register before opening the document so the response is captured.
-        listener = process.notify.on_publish_diagnostics(timeout=10.0)
         await process.notify.did_open_text_document({
             "textDocument": {
-                "uri": (root / "example.py").as_uri(),
+                "uri": uri,
                 "languageId": "python",
                 "version": 1,
-                "text": "value: int = 'hello'\n",
+                "text": "answer = 42\nprint(answer)\n",
             }
         })
-        print(await listener)
+        location = await process.send.definition({
+            "textDocument": {"uri": uri},
+            "position": {"line": 1, "character": 6},
+        })
+        print(location)  # Points to `answer` on line 0.
 
 
 asyncio.run(main())

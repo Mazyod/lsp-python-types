@@ -946,49 +946,34 @@ class TestLSPProcessPool:
     ):
         """Sessions with different options do not reuse initialized processes."""
 
-        options1: t.Mapping[str, t.Any]
-        options2: t.Mapping[str, t.Any]
-        if backend_name == "pyright":
-            from lsp_types.pyright.config_schema import Model as ConfigType
+        def target_python(version: str) -> dict[str, object]:
+            if backend_name == "pyright":
+                return {"pythonVersion": version}
+            if backend_name == "ty":
+                return {"environment": {"python_version": version}}
+            return {"python_version": version}
 
-            options1 = ConfigType(strict=["reportUndefinedVariable"])
-            options2 = ConfigType(strict=["reportGeneralTypeIssues"])
-            code1 = "undefined_var = 1"
-            code2 = "x: int = 'string'"  # Type error
-        else:  # pyrefly
-            from lsp_types.pyrefly.config_schema import Model as ConfigType
-
-            options1 = ConfigType(verbose=True, threads=1)
-            options2 = ConfigType(verbose=False, threads=2)
-            code1 = "test_var = 1"
-            code2 = "x: int = 42"
-
-        # First session with first options
-        session1 = await lsp_types.Session.create(
-            lsp_backend,
-            base_path=base_path,
-            initial_code=code1,
-            options=options1,
-            pool=session_pool,
-        )
-
-        await session1.shutdown()
-
-        # Second session with different options must use a separately initialized process
-        session2 = await lsp_types.Session.create(
-            lsp_backend,
-            base_path=base_path,
-            initial_code=code2,
-            options=options2,
-            pool=session_pool,
-        )
+        code = "import sys\nif sys.version_info >= (3, 13):\n    x: int = 'wrong'"
+        for version in ("3.12", "3.13"):
+            session = await lsp_types.Session.create(
+                lsp_backend,
+                base_path=base_path,
+                initial_code=code,
+                options=target_python(version),
+                pool=session_pool,
+            )
+            try:
+                diagnostics = await session.get_diagnostics()
+                has_assignment_error = any(
+                    diag.get("severity") == lsp_types.DiagnosticSeverity.Error
+                    and diag["range"]["start"]["line"] == 2
+                    for diag in diagnostics
+                )
+                assert has_assignment_error == (version == "3.13")
+            finally:
+                await session.shutdown()
 
         assert session_pool.current_size == 2
-
-        # Warm up the session with new code
-        await session2.update_code(code2)
-
-        await session2.shutdown()
 
     async def test_sessions_with_different_initialize_params_do_not_share_processes(
         self, session_pool, lsp_backend, base_path
@@ -1093,57 +1078,41 @@ class TestLSPProcessPool:
         assert session_pool.available_count > 0
 
     async def test_session_warmup_on_recycle(
-        self, session_pool, lsp_backend, backend_name, base_path
+        self, session_pool, lsp_backend, base_path
     ):
-        """Test that recycled sessions are properly warmed up with new code"""
-        # ty hover doesn't include variable names (shows only type)
-        if backend_name == "ty":
-            pytest.xfail("ty hover doesn't include variable names in output")
-
-        # Create session with initial code
-        session1 = await lsp_types.Session.create(
+        """A reused server must analyze the newly opened document."""
+        position = lsp_types.Position(line=1, character=0)
+        first = await lsp_types.Session.create(
             lsp_backend,
             base_path=base_path,
-            initial_code="old_var = 'old_value'",
+            initial_code="class Original: pass\nitem = Original()",
             pool=session_pool,
         )
+        try:
+            process = first._process
+            hover = await first.get_hover_info(position)
+            assert hover is not None
+            assert "Original" in str(hover["contents"])
+        finally:
+            await first.shutdown()
 
-        # Verify old code is present
-        hover_info = await session1.get_hover_info(
-            lsp_types.Position(line=0, character=0)
-        )
-        assert hover_info is not None
-        assert "old_var" in str(hover_info)
-
-        await session1.shutdown()
-
-        # Create new session with different code
-        new_code = "new_var = 'new_value'"
-        session2 = await lsp_types.Session.create(
+        second = await lsp_types.Session.create(
             lsp_backend,
             base_path=base_path,
-            initial_code=new_code,
+            initial_code="class Updated: pass\nitem = Updated()",
             pool=session_pool,
         )
+        try:
+            assert second._process is process
+            hover = await second.get_hover_info(position)
+            assert hover is not None
+            assert "Updated" in str(hover["contents"])
 
-        # Verify new code is present and old code is gone
-        hover_info = await session2.get_hover_info(
-            lsp_types.Position(line=0, character=0)
-        )
-        assert hover_info is not None
-        assert "new_var" in str(hover_info)
-
-        # Old variable should not be accessible
-        diagnostics = await session2.get_diagnostics()
-        # Update code to reference old variable - should cause error
-        await session2.update_code("print(old_var)")
-        diagnostics = await session2.get_diagnostics()
-
-        # Should have error about undefined variable
-        assert len(diagnostics) > 0
-        assert any("old_var" in diag.get("message", "") for diag in diagnostics)
-
-        await session2.shutdown()
+            await second.update_code("item = Original()")
+            diagnostics = await second.get_diagnostics()
+            assert any("Original" in diag["message"] for diag in diagnostics)
+        finally:
+            await second.shutdown()
 
     async def test_session_pool_cleanup(self, session_pool, lsp_backend, base_path):
         """Test proper cleanup of session pool resources"""

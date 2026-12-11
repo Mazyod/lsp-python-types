@@ -19,6 +19,7 @@ export interface HoverInfo {
 export interface BackendAdapter {
   readonly name: string;
   initialize(): Promise<void>;
+  /** Apply or enqueue the edit before returning the promise for its diagnostics. */
   updateCode(code: string): Promise<DiagnosticInfo[]>;
   getHover(
     lineNumber: number,
