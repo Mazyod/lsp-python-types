@@ -63,19 +63,19 @@ and send a real request with a control case when validating a claim.
 
 ## Verified Session features
 
-Snapshot **2026-11-17**: Pyright 1.1.414, basedpyright 1.40.2, Pyrefly 1.4.1,
-ty 0.0.104, Zuban 0.10.2. “Yes” means the named integration test passes for its
+Snapshot [2026-12-11](MAINTENANCE_2026-12-11.md) covers Pyright 1.1.414,
+basedpyright 1.40.2, Pyrefly 1.5.3, ty 1.4.0 and Zuban 0.11.2. “Yes” means the named integration test passes for its
 fixture, not comprehensive conformance for every Python program.
 
 | Feature | Pyright | basedpyright | Pyrefly | ty | Zuban |
 |---|---|---|---|---|---|
 | Diagnostics | Yes | Yes | Yes | Yes | Yes |
-| Hover | Yes | Yes | Yes | Type only | Yes |
+| Hover | Yes | Yes | Yes | Yes (type-only variable hover) | Yes |
 | Completion | Yes | Yes | Yes | Yes | Yes |
 | Completion resolution | Adds docs | Adds docs | Echo | Error -32601 | Adds docs |
 | Signature help | Yes | Yes | Yes | Yes | Yes |
 | Rename | Yes | Yes | Yes | Yes | Yes |
-| Semantic tokens | Error -32601 | Yes | Fallback legend | Yes | Yes |
+| Semantic tokens | Error -32601 | Yes | Advertised legend | Yes | Yes |
 
 Evidence lives in `tests/test_session.py`: `test_session_diagnostics`,
 `test_session_hover`, `test_session_completion`, `test_session_signature_help`,
@@ -84,8 +84,8 @@ resolution checks actual added docstrings, the Pyrefly echo and ty's error.
 Microsoft Pyright omits optional `serverInfo` and semantic-token metadata;
 metadata/recycling tests explicitly cover that behavior.
 
-The single expected failure is `test_session_warmup_on_recycle[ty]`, whose
-variable-name assertion does not match ty's type-only hover. Normal hover works.
+The pool recycle test checks the inferred type before and after reuse and diagnoses
+a reference to the removed class. All servers run the same assertions, including ty.
 
 Go to definition, references, code actions, formatting and broader upstream
 features are **not verified by this Session suite**. The low-level `LSPProcess`
@@ -116,14 +116,11 @@ rg -n 'xfail|skip' tests
 ```
 
 Compare legends with [the token reference](../SEMANTIC_TOKENS.md) and tagged source.
-Pyrefly 1.4.1 omits its provider for the full token stream; it needs the fallback
-legend. It inserts three modifiers into the wire ordering, so the Pyrefly extra
-now requires 1.4.0. `tests/test_semantic_tokens.py` checks all eight string
-modifiers, their individual wire-to-canonical mappings and a live server fixture.
-Append canonical entries so existing editor indices stay stable. Advertising
-`augmentsSyntaxTokens=True` obtains the server legend but omits syntax tokens
-such as strings; it is not a substitute for the full stream. The other backend
-legends are unchanged; ty's `operator` and `regexp` types remain covered.
+Pyrefly 1.5 advertises the full token legend. Pyrefly 1.4.x still needs the
+built-in fallback when the client requests the full stream. Compare real string
+tokens and their wire modifiers in both paths when updating the extra. ty now
+advertises `escapeSequence`, which already has a canonical index. Append new
+canonical entries so existing editor indices stay stable.
 
 Reprobe versioned limitations with positive controls before advancing their dates:
 [Pyrefly](../../lsp_types/pyrefly/KNOWN_LIMITATIONS.md),
@@ -165,6 +162,9 @@ PLAYWRIGHT_MODULE=/tmp/lsp-browser-check/node_modules/playwright/index.mjs \
   node browser.test.mjs
 ```
 
+Set `PLAYGROUND_URL=https://mazyod.com/lsp-python-types/` to run the same
+production check against the deployed site.
+
 The deterministic concurrency check uses Vite's dev modules to control completion
 order, including late diagnostics, edits during debounce and adapter disposal:
 
@@ -176,6 +176,9 @@ PLAYWRIGHT_MODULE=/tmp/lsp-browser-check/node_modules/playwright/index.mjs \
 ```
 
 ## 5. Update public guidance and internal evidence
+
+Structure the backend chooser around installation, editing workflows and migration
+constraints. Keep protocol-level differences in the integration guide.
 
 Update the public feature descriptions, semantic legends and actionable
 limitations when behavior changes. Use direct statements, preserve the character
